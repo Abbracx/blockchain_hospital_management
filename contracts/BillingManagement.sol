@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.0;
 
+import "@openzeppelin/contracts/access/Ownable.sol";
 import "./UserManagement.sol";
 
-contract BillingManagement is UserManagement {
+contract BillingManagement is Ownable {
     struct Bill {
         address patient;
         uint256 amount;
@@ -11,17 +12,23 @@ contract BillingManagement is UserManagement {
         string description;
     }
 
+    UserManagement public userManager;
     Bill[] private _billList;
 
     event BillCreated(address indexed patient, uint256 amount, string description);
     event PaymentReceived(address indexed patient, uint256 amount);
 
-    constructor(address initialOwner) UserManagement(initialOwner) {}
+    constructor(address initialOwner, address _userManager) Ownable(initialOwner) {
+        userManager = UserManagement(_userManager);
+    }
+
+    modifier onlyStaff() {
+        require(userManager.isStaff(msg.sender), "Only staff");
+        _;
+    }
 
     function createBill(address patient, uint256 amount, string memory description) external onlyStaff {
-
-        
-        require(isPatient(patient), "Patient not registered");
+        require(userManager.isPatient(patient), "Patient not registered");
         _billList.push(Bill(patient, amount, false, description));
         emit BillCreated(patient, amount, description);
     }
